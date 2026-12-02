@@ -121,6 +121,35 @@ td ul{margin:0;padding-left:16px}
   .row{grid-template-columns:1fr}
   h1{font-size:1.3rem}
 }
+.grp{display:flex;flex-direction:column;gap:2px;margin-top:8px}
+.grp-name{font-size:.76rem;font-weight:600;color:var(--blue)}
+ul.lines{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:2px}
+ul.lines li{overflow-wrap:anywhere}
+ul.lines b{font-weight:600}
+.meta a{color:var(--blue);font-weight:600;margin-left:4px}
+table.slottable{min-width:0;width:max-content;font-size:.88rem}
+.slottable th,.slottable td{min-width:150px;max-width:230px}
+.slottable th.sticky,.slottable td.sticky{position:sticky;left:0;z-index:1;min-width:128px;max-width:150px;background:var(--surface);border-right:1px solid var(--line)}
+.slottable thead th.sticky{background:var(--green-soft);z-index:2}
+.slottable td.sticky .t{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.slottable td.sticky .w{font-weight:600}
+.slottable td.sticky .sub{font-size:.78rem}
+.slottable tr.partrow td{background:var(--blue-soft);color:var(--blue);font-weight:700;font-size:.8rem;min-width:0;max-width:none;position:sticky;left:0}
+.slottable ul.lines{gap:5px}
+table.slottable.single{width:100%}
+.slottable.single th:not(.sticky),.slottable.single td:not(.sticky){max-width:none}
+.slotnote{margin-top:8px;color:var(--muted);font-size:.9rem}
+.igroup{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;display:flex;flex-direction:column;gap:4px;margin-bottom:14px}
+.igroup.warn{border-color:var(--warn)}
+.ihead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+.ihead h3{font-size:1rem}
+.ihead span{font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.item{display:grid;grid-template-columns:28px 1fr;gap:2px 8px;padding:9px 0;border-top:1px solid var(--line);align-items:start}
+.item:first-of-type{border-top:0}
+.item input{width:20px;height:20px;margin:3px 0 0;accent-color:var(--green)}
+.item label{font-weight:600;cursor:pointer}
+.item.on label{text-decoration:line-through;color:var(--muted)}
+.item .meta{grid-column:2;color:var(--muted);font-size:.88rem;overflow-wrap:anywhere}
 footer{color:var(--muted);font-size:.85rem;display:flex;flex-direction:column;gap:2px}
 </style>
 </head>
@@ -130,7 +159,7 @@ footer{color:var(--muted);font-size:.85rem;display:flex;flex-direction:column;ga
   <header class="head">
     <div class="head-top">
       <h1>2026 서울사회복지사의 밤 업무분장표</h1>
-      <span class="draft">수정 · 2026. 12. 1. 기준</span>
+      <span class="draft">계획서 기준 · 2026. 12. 2.</span>
     </div>
     <dl class="facts">
       <div><dt>일시</dt><dd>2026. 12. 4.(금) 17:00~20:00</dd></div>
@@ -144,7 +173,8 @@ footer{color:var(--muted);font-size:.85rem;display:flex;flex-direction:column;ga
     <button class="tab" role="tab" id="tab-my" data-view="my">내 역할</button>
     <button class="tab" role="tab" id="tab-all" data-view="all">전체 표</button>
     <button class="tab" role="tab" id="tab-prep" data-view="prep">사전 준비</button>
-    <button class="tab" role="tab" id="tab-timeline" data-view="timeline">당일 시간표</button>
+    <button class="tab" role="tab" id="tab-timeline" data-view="timeline">시간대별 분장</button>
+    <button class="tab" role="tab" id="tab-items" data-view="items">필요 물품</button>
   </nav>
 
   <!-- 내 역할 -->
@@ -189,169 +219,302 @@ footer{color:var(--muted);font-size:.85rem;display:flex;flex-direction:column;ga
   <!-- 당일 시간표 -->
   <section class="view" id="view-timeline" aria-labelledby="tab-timeline">
     <div class="panel">
-      <h2>12. 4.(금) 당일 시간표</h2>
-      <div class="rows" id="timeline"></div>
+      <h2>12. 4.(금) 시간대별 업무 분장</h2>
+      <p class="hint">사업계획서에 적힌 담당과 업무만 시간대에 맞춰 나눴습니다. 계획서에 담당이 없는 업무는 '담당 미지정'으로 표시합니다.</p>
+      <div class="filters" id="slot-view" role="group" aria-label="보기 방식"></div>
+      <div class="filters" id="slot-parts" role="group" aria-label="파트 선택"></div>
+      <div id="timeline"></div>
     </div>
+  </section>
+
+  <!-- 필요 물품 -->
+  <section class="view" id="view-items" aria-labelledby="tab-items">
+    <div class="panel">
+      <h2>필요 물품</h2>
+      <p class="hint" id="items-sum"></p>
+      <p class="hint">체크 표시는 이 기기의 브라우저에만 저장되고 다른 사람에게는 보이지 않습니다.</p>
+    </div>
+    <div id="items"></div>
   </section>
 
   <footer>
     <p>문의: 회원조직팀 고석우 과장 (02-786-2962)</p>
-    <p><span class="check" style="margin-left:0">확인 필요</span> 표시는 담당이 아직 확정되지 않은 항목입니다.</p>
+    <p><span class="check" style="margin-left:0">담당 미지정</span> 표시는 사업계획서에 담당자가 적혀 있지 않은 준비 항목입니다.</p>
   </footer>
 </div>
 
 <script>
-/* ---------- 데이터 ---------- */
-var TEAMS = ["총괄","내빈·의전","시상","수상자 및 수령증","무대·영상","접수"];
+/* ---------- 데이터 (사업계획서 '아. 업무분장', '차. 당일 업무분장', 준비일정, 당일일정 기준) ---------- */
+var TEAMS = ["총괄","내빈·의전","시상","수상자·수령증·단상","무대·영상","접수"];
 
-/* 직원: ready=준비(13:00~16:50), p1=1부, p2=2부. 항목 끝의 '?'는 확인 필요 표시 */
+/* ready=준비(13:00~16:50), p1=1부(17시), p2=2부 이벤트(18시) */
 var PEOPLE = [
- {name:"이지선", title:"사무처장", team:"총괄", role:"전체 총괄",
-  ready:["전체 총괄","전·현직 회장단, 1·2부 사회자 맞이"],
-  p1:["전체 총괄","전·현직 회장단 응대","1부 사회자 지원(보조 사회)"],
-  p2:["내빈 응대 및 관리","19:30~ 내빈 배웅"]},
+ {name:"이지선", title:"사무처장", team:"총괄", role:"전체 총괄, 내빈 관리",
+  ready:["전체 총괄, 내빈 관리"], p1:["보조 사회"], p2:["내빈 응대 및 관리"]},
  {name:"고석우", title:"과장", team:"총괄", role:"행사 총괄 담당",
-  ready:["전체 세팅 총괄, 컨벤션 담당자 소통","15:30 합창단 리허설, 16:00 시상식 리허설 진행","현장 체크인 시스템 최종 점검"],
-  p1:["행사장 진행 총괄(진행 순서, 사회자 신호)"],
-  p2:["행사장 진행 총괄","경품 추첨 진행 관리"]},
+  ready:["사업계획 및 예산집행","준비회의, 업무분장","전체 세팅 총괄"],
+  p1:["행사장 진행 담당(총괄)"], p2:["행사장 진행 담당(총괄)"]},
 
  {name:"정승아", title:"부장", team:"내빈·의전", role:"내빈 총괄",
-  ready:["내빈석(3·4번 테이블) 좌석 표기 확인","접수대 내빈 방명록 자리 확인"],
-  p1:["내빈 맞이, 좌석 안내 (행사 중 앞자리 상주)","내빈 변동 사항을 사회자에게 전달"],
-  p2:["내빈 응대 및 관리","19:30~ 내빈 배웅"]},
+  ready:["내빈 총괄","접수대 세팅","내빈 응대 및 관리"],
+  p1:["내빈 응대 및 관리","행사 중 앞자리 상주"], p2:["내빈 응대 및 관리"]},
  {name:"이진선", title:"팀장", team:"내빈·의전", role:"내빈 안내",
-  ready:["내빈석(3·4번 테이블) 세팅","내빈 명단·좌석 숙지"],
-  p1:["내빈 안내(접수대 → 내빈석)","무대 위 안내"],
-  p2:["내빈 응대 및 관리(처장님 옆 위치)","19:30~ 내빈 배웅, 내빈별 인사 사진 촬영 지원"]},
+  ready:["내빈석 세팅","내빈 명단·좌석 숙지"],
+  p1:["내빈 안내(접수대 → 내빈석)","무대 위 안내"], p2:["내빈 응대 및 관리(처장님 옆 위치)"]},
 
  {name:"양종철", title:"팀장", team:"시상", role:"시상 총괄",
-  ready:["시상대 및 무대 세팅","16:00 수상자 리허설(동선)"],
-  p1:["시상 총괄(17:30~17:55, 6개 부문 53명)","시상 순서별 상패 준비"],
-  p2:["후원사 대표 응대","후원기관 소개 지원"]},
+  ready:["시상 총괄","시상대 및 무대 세팅","수상자 리허설"],
+  p1:["시상 총괄","시상 순서별 상패 준비"], p2:["내빈 응대 및 관리"]},
  {name:"채유리", title:"", team:"시상", role:"시상 보조",
-  ready:["행사장 안 세팅","합창단·외부 스태프 간식 전달"],
-  p1:["시상 보조(아름다운사회복지사상 시상자·축사자 에스코트)"],
-  p2:["이벤트 당첨자 확인"]},
+  ready:["행사장 안 세팅","간식 전달"],
+  p1:["아름다운사회복지사상 시상자, 축사자 에스코트"], p2:["이벤트 당첨자 확인"]},
  {name:"정지연", title:"", team:"시상", role:"시상 보조",
-  ready:["시상대 및 무대 세팅","행사장 안 세팅","상장·상패·꽃다발을 시상 순서대로 배열"],
-  p1:["시상 보조(순서별 상장·상패 전달)"],
-  p2:["무대 경품 관리","이벤트 당첨자 확인"]},
+  ready:["시상대 및 무대 세팅","행사장 안 세팅"],
+  p1:["시상 보조: 시상 순서별 상장, 패 전달"], p2:["무대 경품 관리","이벤트 당첨자 확인"]},
  {name:"김도현", title:"", team:"시상", role:"시상 보조",
   ready:["행사장 안 세팅"],
-  p1:["수상자 정렬(무대 위, 무대 옆)","수상자 에스코트, 다음 수상자 안내"],
-  p2:["후원품 지급"]},
+  p1:["수상자 정렬(무대 위, 무대 옆)","수상자 에스코트","다음 수상자 안내"], p2:["후원품 지급"]},
 
- {name:"정소희", title:"", team:"수상자 및 수령증", role:"수상자 및 수령증",
+ {name:"정소희", title:"", team:"수상자·수령증·단상", role:"수령증",
   ready:["시상대 및 무대 세팅","행사장 안 세팅"],
-  p1:["경품·상금 수령증 준비"],
-  p2:["당첨자 수령증 확인"]},
- {name:"이해창", title:"", team:"수상자 및 수령증", role:"수상자 및 수령증",
-  ready:["현수막(8m×4.5m) 거치","좌석 세팅"],
-  p1:["경품·상금 수령증 준비"],
-  p2:["당첨자 수령증 확인","경품 전달"]},
+  p1:["경품·상금 수령증 준비"], p2:["추첨 이벤트 당첨자 수령증 확인"]},
+ {name:"이해창", title:"", team:"수상자·수령증·단상", role:"수령증",
+  ready:["현수막 거치","좌석 세팅"],
+  p1:["경품·상금 수령증 준비"], p2:["당첨자 수령증 확인","경품 전달"]},
 
  {name:"이재중", title:"", team:"무대·영상", role:"1·2부 영상·음향(공동)",
-  ready:["영상·음향 기기 세팅","빔프로젝터·스크린 송출 점검(이성종 대표와 함께)","합창단 음향·MR 확인"],
-  p1:["1부 영상·음향 송출(최봄과 공동)"],
-  p2:["2부 영상·음향 송출(최봄과 공동): 오프닝 영상, 신청곡 배경음악, 경품 영상"]},
- {name:"최봄", title:"", team:"무대·영상", role:"1·2부 영상·음향(공동), 2부 이벤트",
-  ready:["영상·음향 세팅","PPT 확인"],
-  p1:["1부 영상·음향 송출(이재중과 공동): 1부 영상, 경품 영상, 수상 기념 영상","PPT 넘기기"],
-  p2:["2부 영상·음향 송출(이재중과 공동)","2부 PPT 넘기기","공감 어워즈 진행 지원(사연 순서, 사회자 신호)"]},
+  ready:["영상, 음향 기기 세팅","빔프로젝터·스크린 송출 점검"],
+  p1:["1부 영상·음향 송출(최봄과 공동)"], p2:["2부 영상·음향 송출(최봄과 공동)"]},
+ {name:"최봄", title:"", team:"무대·영상", role:"1·2부 영상·음향(공동)",
+  ready:["영상, 음향 세팅","PPT 확인"],
+  p1:["1부 영상·음향 송출(이재중과 공동)","PPT 넘기기"], p2:["2부 영상·음향 송출(이재중과 공동)","2부 PPT 넘기기"]},
  {name:"손채은", title:"", team:"무대·영상", role:"포토존, 영상 보조",
-  ready:["포토존 세팅","16:00~ 포토존 촬영 안내"],
-  p1:["카메라(영상 보조)"],
-  p2:["중간 경품(스파 할인권) 전달","후원품 지급"]},
+  ready:["포토존 세팅","포토존 촬영","간식 전달"],
+  p1:["카메라"], p2:["접수대 경품 지급","후원품 지급"]},
 
  {name:"이정하", title:"팀장", team:"접수", role:"현장 접수 총괄",
-  ready:["접수대 세팅","노트북 지참, 온라인 접수 시스템 점검","16:00~ 현장 접수 총괄"],
-  p1:["온라인 시스템 접수 운영","서울시 대표 내빈 방명록 안내(서울사회복지사 응원메시지)"],
-  p2:["경품 확인 및 수령증 안내"]},
+  ready:["접수대 세팅","노트북 지참, 접수 시스템 점검"],
+  p1:["행사 운영 시스템 접수","방명록 작성(시장)"], p2:["경품 확인 및 수령증 안내"]},
  {name:"나한송", title:"", team:"접수", role:"체크인, 입금 확인",
-  ready:["접수대 세팅","노트북 지참","16:00~ 온라인 시스템 체크인(휴대폰 뒷번호 조회)"],
-  p1:["온라인 시스템 체크인","미입금·미신청 참가자 확인 및 응대"],
-  p2:["접수대 정리","경품 전달 지원"]},
+  ready:["접수대 세팅","노트북 지참"], p1:["행사 운영 시스템 체크인","입금 확인"], p2:[]},
  {name:"견효진", title:"", team:"접수", role:"체크인",
-  ready:["접수대 세팅","노트북 지참","16:00~ 온라인 시스템 체크인, 좌석안내표 배부"],
-  p1:["온라인 시스템 체크인(늦게 도착한 참가자)"],
-  p2:["경품을 당첨자 자리로 전달"]},
+  ready:["접수대 세팅","노트북 지참"], p1:["행사 운영 시스템 체크인"], p2:[]},
  {name:"신단비", title:"", team:"접수", role:"접수",
-  ready:["접수대 세팅","노트북 지참","16:00~ 온라인 시스템 접수, 좌석안내표 배부"],
-  p1:["온라인 시스템 접수"],
-  p2:["접수대 정리","경품 전달 지원"]},
+  ready:["접수대 세팅","노트북 지참"], p1:["행사 운영 시스템 접수"], p2:[]},
  {name:"최지혜", title:"", team:"접수", role:"명찰, 접수",
-  ready:["접수대 세팅(명찰 배열)","노트북 지참","16:00~ 명찰 배부, 온라인 시스템 접수"],
-  p1:["온라인 시스템 접수"],
-  p2:["경품 전달 지원"]}
+  ready:["접수대 세팅","명찰 및 접수","노트북 지참"], p1:["행사 운영 시스템 접수"], p2:[]}
 ];
-
 PEOPLE.forEach(function(p){ if(!p.title) p.title="사회복지사"; });
+
 var COMMON = ["13:00 행사장 도착, 물품 이동","13:30~15:30 전 직원 세팅","드레스코드 Green & Blue 착용","20:00 이후 행사장 정리"];
 
-/* 사전 준비: who에 '전 직원'이 있으면 모두에게 보임 */
+/* 사전 준비: who가 비어 있으면 계획서에 담당이 적혀 있지 않은 항목('담당 미지정') */
 var PREP = [
  {d:"12. 2.(수)", t:"13:15 최종 준비 회의", who:["전 직원"]},
- {d:"12. 2.(수)", t:"업무분장 확정 및 공유", who:["고석우"]},
+ {d:"12. 2.(수)", t:"전체 직원 업무분장 작성 후 보고", who:["고석우"]},
  {d:"12. 2.(수)", t:"도서 약 2,000권 입고(탑차), 인수증 발급", who:["고석우"]},
- {d:"12. 2.(수)", t:"서울시장표창 수령, 상패·꽃다발 준비", who:["양종철"]},
- {d:"12. 2.(수)", t:"수상자 PPT 마무리(이름 글자 크게)", who:["고석우"]},
- {d:"12. 2.(수)", t:"안내지 출력", who:["고석우"], done:true},
- {d:"12. 2.(수)", t:"접수자·입금내역 시트 최종 정리(이름 불일치 수정), 확정 안내 메일", who:["나한송"]},
- {d:"12. 3.(목)", t:"도서 포장, 도서 경품 패키지(3~5개) 구성", who:["전 직원"]},
- {d:"12. 3.(목)", t:"내빈 명단 확정, 내빈 테이블(3·4번) 좌석 배치", who:["정승아"]},
- {d:"12. 3.(목)", t:"전·현직 회장단 참석 확인, 사회자와 진행 사항 공유", who:["이지선"]},
+ {d:"12. 2.(수)", t:"서울시장표창 수령, 수상자 상패·꽃다발 구매", who:[]},
+ {d:"12. 2.(수)", t:"수상자 PPT 제작(이름 글자 크게)", who:[]},
+ {d:"12. 2.(수)", t:"안내지 출력", who:[], done:true},
+ {d:"12. 2.(수)", t:"접수자·입금내역 시트 관리(이름 불일치 수정), 입금 확인, 이메일 발송", who:["나한송"]},
+ {d:"12. 3.(목)", t:"도서 포장", who:["전 직원"]},
+ {d:"12. 3.(목)", t:"도서 경품 패키지(3~5개) 구성", who:["고석우"]},
+ {d:"12. 3.(목)", t:"내빈 명단 확정(상시 변경)", who:["정승아"]},
+ {d:"12. 3.(목)", t:"전·현직 회장단 및 사회자 소통", who:["이지선"]},
  {d:"12. 3.(목)", t:"내빈 명단·좌석 숙지", who:["이진선"]},
- {d:"12. 3.(목)", t:"참여자 안내 알림톡 발송", who:["고석우","나한송"]},
- {d:"12. 3.(목)", t:"PPT 메인 화면, 사회자 카드(1·2부), 회장 인사말, 사회자 대본 마무리", who:["고석우"]},
- {d:"12. 3.(목)", t:"영상 최종본 확인(1부 영상, 경품 영상, 수상 기념 영상)", who:["고석우","최봄","이재중"]},
- {d:"12. 3.(목)", t:"공감 어워즈 사연·신청곡 정리, 2부 진행 순서 확정", who:["최봄"]},
- {d:"12. 3.(목)", t:"현수막·배너·폼보드 제작물 확인, 촬영 장비 점검", who:["이재중"]},
- {d:"12. 3.(목)", t:"포토존 설치 일정 확인", who:["손채은"], check:true},
- {d:"12. 3.(목)", t:"시상 순서별 상장·상패 정리, 수상자 참석 최종 확인", who:["양종철","정지연"]},
- {d:"12. 3.(목)", t:"경품·상금 수령증 준비", who:["이해창","정소희"]},
- {d:"12. 3.(목)", t:"경품추첨함 준비", who:["정소희"], check:true},
- {d:"12. 3.(목)", t:"명찰, 접수명부, 좌석배치표 준비", who:["이정하","신단비","견효진","최지혜"]},
- {d:"12. 3.(목)", t:"현장 체크인 시스템 점검(휴대폰 뒷번호)", who:["고석우","이정하"]},
- {d:"12. 3.(목)", t:"준비물품, 드레스코드 포인트 아이템 준비", who:["최봄","이정하"]}
+ {d:"12. 3.(목)", t:"참여자 안내사항 문자(알림톡) 발송", who:[]},
+ {d:"12. 3.(목)", t:"PPT 메인 화면, 사회자 카드(1·2부), 회장님 인사말", who:["고석우"]},
+ {d:"12. 3.(목)", t:"사회자 대본 작성", who:[]},
+ {d:"12. 3.(목)", t:"영상 최종본(수상 기념 영상, 1부 영상, 경품 영상)", who:[]},
+ {d:"12. 3.(목)", t:"2부 행사 개발", who:["최봄"]},
+ {d:"12. 3.(목)", t:"현수막 수정 시안", who:["이재중"]},
+ {d:"12. 3.(목)", t:"수상자 관리(프로필 사진 촬영 미응답자 확인 포함)", who:["양종철"]},
+ {d:"12. 3.(목)", t:"경품 준비, 상금수령증 제작", who:["이해창","정소희"]},
+ {d:"12. 3.(목)", t:"명찰, 접수명부, 좌석배치표 제작", who:[]},
+ {d:"12. 3.(목)", t:"포토존 계약 및 설치 요청(업체 확인)", who:[]},
+ {d:"12. 3.(목)", t:"현장 체크인 시스템 점검(행사 운영 시스템)", who:["고석우","이정하"]},
+ {d:"12. 3.(목)", t:"드레스코드 포인트 아이템 조사", who:["최봄","이정하"]}
 ];
 
 var EXTERNAL = [
- {who:"김아래미 교수", sub:"서울여자대학교", t:"1부 사회 · 16:00 시상식 리허설"},
+ {who:"김아래미 교수", sub:"서울여자대학교", t:"1부 사회 · 시상식 리허설"},
  {who:"하백선 위원", sub:"회원참여위원회", t:"2부 사회 · 공감 어워즈 사연 소개"},
- {who:"클랑클랑 합창단", sub:"축하공연", t:"15:30 리허설 · 16:50 오프닝 공연"},
- {who:"윤남", sub:"수어통역사", t:"1부 전체 수어통역(1시간)"},
+ {who:"클랑클랑 합창단", sub:"축하공연", t:"오프닝 곡 리허설(15:30) · 오프닝 공연(16:50)"},
+ {who:"윤남", sub:"수어통역사", t:"1부 수어통역(1시간)"},
  {who:"이성종 대표", sub:"영상", t:"영상 촬영, 스크린 송출(기둥 뒤 좌석 보완)"},
- {who:"김진래", sub:"사진 · 서울장애인종합복지관", t:"내빈·시상식 중심 촬영, 행사 후 내빈별 인사 사진", check:true},
- {who:"김현준 · 김영민 · 김태웅", sub:"사진", t:"참여자, 행사 전반 촬영"},
+ {who:"김진래", sub:"사진 · 서울장애인종합복지관", t:"시상 촬영(상장 전달 장면, 무대 위)"},
+ {who:"김현준", sub:"사진", t:"단체사진(기념촬영 등, 행사장 중앙)"},
+ {who:"김영민", sub:"사진 · 다시서기종합지원센터", t:"행사 전체 스케치(망원·표준, 객석 전체)"},
+ {who:"김태웅", sub:"사진 · 비엔티웰페어", t:"행사 전체 스케치(광각, 객석 전체)"},
  {who:"정예리", sub:"참여위원회", t:"포토존"},
- {who:"고라혜 · 김나라", sub:"참여위원회", t:"접수(명찰)"},
- {who:"김상진", sub:"참여위원회", t:"접수 줄 안내"},
- {who:"이지선(참여위) · 편성연", sub:"참여위원회", t:"좌석 배정"},
- {who:"김은영 · 서미연", sub:"참여위원회", t:"자리 안내"},
- {who:"김진범 · 김일영 · 이기원", sub:"참여위원회", t:"시상 지원"}
+ {who:"고라해 · 김나라", sub:"참여위원회", t:"접수(명찰)"},
+ {who:"김성진 · 김용옥", sub:"참여위원회", t:"접수 줄 안내"},
+ {who:"이지선(참여위) · 편성연(수상자) · 권장윤", sub:"참여위원회", t:"좌석 배정"},
+ {who:"김은영 · 서미연 · 이기원", sub:"참여위원회", t:"자리 안내(김은영: 내빈 이동)"},
+ {who:"김진범 · 김일영", sub:"참여위원회", t:"시상 지원"}
 ];
 
 var TIMELINE = [
  {part:"준비"},
- {t:"13:00~13:30", n:"30분", what:"행사장 도착, 물품 이동", who:"전 직원"},
- {t:"13:30~15:30", n:"120분", what:"전 직원 세팅", sub:"접수대(이정하) · 시상대·무대(양종철) · 영상·음향(이재중, 최봄) · 현수막·좌석(이해창) · 포토존(손채은)", who:"총괄 고석우"},
- {t:"15:30~16:00", n:"30분", what:"오프닝 공연 리허설", sub:"클랑클랑 합창단 동선, 음향, MR 확인", who:"고석우, 이재중"},
- {t:"16:00~16:15", n:"15분", what:"시상식 리허설", sub:"수상자 동선, 대본", who:"양종철, 시상 보조(채유리·정지연·김도현), 김아래미 교수"},
- {t:"16:00~16:50", n:"50분", what:"참가자 접수", sub:"온라인 시스템 체크인(접수대 노트북, 휴대폰 뒷번호), 좌석안내표·명찰 배부, 내빈 방명록", who:"접수팀(이정하)"},
- {t:"16:45~16:50", n:"5분", what:"1부 사업 영상 상영", who:"이재중, 최봄"},
- {t:"16:50~17:00", n:"10분", what:"오프닝 공연(클랑클랑 합창단)", sub:"서울시 대표 내빈 도착, 방명록 작성 후 3번 테이블 착석(곽경인 회장 에스코트)", who:"정승아, 이정하"},
+ {t:"13:00~13:30", n:"30분", what:"행사장 도착, 물품 이동",
+  g:[{g:"전 직원", r:[["전 직원","행사장 도착, 물품 이동"]]}]},
+ {t:"13:30~15:30", n:"120분", what:"전 직원 세팅",
+  sub:"접수대·시상대 세팅 · 각 테이블별 세팅(도서 비치 여부 결정 시) · 빔프로젝터·PPT, 스크린 송출(중계) 점검 · 현장 체크인 시스템 점검",
+  g:[
+   {g:"총괄", r:[["고석우","전체 세팅 총괄"],["이지선","전체 총괄, 내빈 관리"]]},
+   {g:"내빈·의전", r:[["정승아","접수대 세팅"],["이진선","내빈석 세팅, 내빈 명단·좌석 숙지"]]},
+   {g:"시상", r:[["양종철","시상 총괄, 시상대 및 무대 세팅"],["정지연","시상대 및 무대 세팅, 행사장 안 세팅"],["채유리","행사장 안 세팅, 간식 전달"],["김도현","행사장 안 세팅"]]},
+   {g:"수상자·수령증·단상", r:[["정소희","시상대 및 무대 세팅, 행사장 안 세팅"],["이해창","현수막 거치, 좌석 세팅"]]},
+   {g:"무대·영상", r:[["이재중","영상, 음향 기기 세팅, 빔프로젝터·스크린 송출 점검"],["최봄","영상, 음향 세팅, PPT 확인"],["손채은","포토존 세팅, 포토존 촬영, 간식 전달"]]},
+   {g:"접수", r:[["이정하","접수대 세팅, 노트북 지참, 접수 시스템 점검"],["나한송","접수대 세팅, 노트북 지참"],["견효진","접수대 세팅, 노트북 지참"],["신단비","접수대 세팅, 노트북 지참"],["최지혜","접수대 세팅, 명찰 및 접수, 노트북 지참"]]},
+   {g:"외부", r:[["이성종","영상 촬영 세팅"],["김진래","촬영 세팅"],["김태웅","촬영 세팅"]]}
+  ],
+  un:["각 테이블 도서 비치 여부 결정"]},
+ {t:"15:30~16:00", n:"30분", what:"오프닝 공연 리허설", sub:"클랑클랑 합창단 동선 및 음향, MR 확인",
+  g:[{g:"외부", r:[["클랑클랑 합창단","오프닝 곡 리허설"]]}],
+  un:["합창단 동선·음향·MR 확인"]},
+ {t:"16:00~16:15", n:"15분", what:"시상식 리허설", sub:"수상자 동선, 대본 리허설",
+  g:[{g:"사진", r:[["김진래, 김현준, 김영민, 김태웅","사진 스탭 사전 회의(역할·동선·카메라 세팅 확인)"],["김진래","무대 위 촬영 위치 확인"]]},
+   {g:"시상", r:[["양종철","수상자 리허설(동선)"]]},{g:"외부", r:[["김아래미 교수","시상식 리허설"]]}],
+  un:["대본 리허설 진행"]},
+ {t:"16:00~16:50", n:"50분", what:"참가자 접수", sub:"행사 운영 시스템 체크인(접수대 노트북), 좌석안내표 배부, 내빈 방명록 작성(서울사회복지사 응원메시지)",
+  g:[{g:"사진", r:[["김영민, 김태웅","입장하는 회원, 방명록 쓰는 내빈 촬영"]]},
+   
+   {g:"접수", r:[["이정하","접수 총괄, 행사 운영 시스템 접수"],["신단비","행사 운영 시스템 접수"],["견효진","행사 운영 시스템 체크인"],["나한송","행사 운영 시스템 체크인, 입금 확인"],["최지혜","명찰 및 접수, 행사 운영 시스템 접수"]]},
+   {g:"참여위원회", r:[["고라해, 김나라","접수(명찰)"],["김성진, 김용옥","접수 줄 안내"],["이지선(참여위), 편성연(수상자), 권장윤","좌석 배정"],["김은영, 서미연, 이기원","자리 안내(김은영: 내빈 이동)"]]},
+   {g:"총괄·내빈", r:[["이지선","전체 총괄, 내빈 관리"],["정승아","내빈 응대 및 관리"]]}
+  ]},
+ {t:"16:45~16:50", n:"5분", what:"1부 사업 영상 상영",
+  g:[{g:"무대·영상", r:[["이재중","1부 영상·음향 송출(최봄과 공동)"],["최봄","1부 영상·음향 송출(이재중과 공동)"]]}]},
+ {t:"16:50~17:00", n:"10분", what:"오프닝 공연(클랑클랑 합창단)", sub:"서울시 대표 내빈 도착 및 방명록 작성, 3번 테이블 착석",
+  g:[{g:"사진", r:[["김영민, 김태웅","오프닝 공연 전경, 곽경인 회장 에스코트·3번 테이블 착석"]]},
+   
+   {g:"외부", r:[["클랑클랑 합창단","오프닝 공연"]]},
+   {g:"내빈", r:[["곽경인 회장","서울시 대표 내빈 에스코트"]]},
+   {g:"내빈·의전", r:[["이진선","내빈 안내(접수대 → 내빈석), 무대 위 안내"],["정승아","내빈 응대 및 관리"]]},
+   {g:"접수", r:[["이정하","방명록 작성(시장)"]]},
+   {g:"무대·영상", r:[["이재중","1부 영상·음향 송출"],["최봄","1부 영상·음향 송출"]]}
+  ]},
  {part:"1부 시상식"},
- {t:"17:00~17:05", n:"5분", what:"1부 경품 영상, 사회자 소개, 개회 및 내빈 소개", sub:"사회 김아래미 교수 · 수어통역 윤남", who:"이재중, 최봄, 정승아"},
- {t:"17:05~17:10", n:"5분", what:"인사말", sub:"곽경인 회장", who:"고석우"},
- {t:"17:10~17:30", n:"20분", what:"축사", who:"채유리(에스코트)"},
- {t:"17:30~17:55", n:"25분", what:"시상", sub:"서울특별시장표창 30명 · 새내기사회복지사상 10명 · 우수회원상 9명 · 감사패 1명 · 복지의원상 2명 · 아름다운사회복지사상 1명(수상 기념 영상)", who:"양종철, 채유리, 정지연, 김도현"},
- {t:"17:55~18:00", n:"5분", what:"기념촬영 및 폐회", who:"고석우, 사진 촬영팀"},
+ {t:"17:00~17:05", n:"5분", what:"1부 경품 영상, 사회자 소개, 개회 및 내빈 소개", sub:"사회자 인사 및 개회 선언, 내빈 소개",
+  g:[{g:"사진", r:[["김영민, 김태웅","사회자·수어통역, 소개받는 내빈 촬영"]]},
+   
+   {g:"외부", r:[["김아래미 교수","1부 사회(개회 선언, 내빈 소개)"],["윤남","1부 수어통역"]]},
+   {g:"총괄", r:[["이지선","보조 사회"],["고석우","행사장 진행 담당(총괄)"]]},
+   {g:"무대·영상", r:[["이재중","1부 경품 영상 송출"],["최봄","1부 경품 영상 송출, PPT 넘기기"]]},
+   {g:"내빈·의전", r:[["정승아","내빈 응대 및 관리, 행사 중 앞자리 상주"]]}
+  ]},
+ {t:"17:05~17:10", n:"5분", what:"인사말", sub:"곽경인 서울특별시사회복지사협회장",
+  g:[{g:"사진", r:[["김영민, 김태웅","연단 위 협회장 촬영"]]},
+   
+   {g:"내빈", r:[["곽경인 회장","인사말"]]},
+   {g:"운영", r:[["고석우","행사장 진행 담당(총괄)"],["최봄","PPT 넘기기"],["윤남","1부 수어통역"]]}
+  ]},
+ {t:"17:10~17:30", n:"20분", what:"축사", sub:"서울특별시 정상훈 행정부시장 · 남인순·정태호·백선희 국회의원 · 김경우 서울시의회 보건복지위원장 · 김연은 서울시사회복지단체연대회의 상임대표",
+  g:[{g:"사진", r:[["김영민, 김태웅","축사자별 연단 컷(필수)"]]},
+   
+   {g:"시상", r:[["채유리","축사자 에스코트"]]},
+   {g:"운영", r:[["고석우","행사장 진행 담당(총괄)"],["최봄","PPT 넘기기"],["윤남","1부 수어통역"]]}
+  ]},
+ {t:"17:30~17:55", n:"25분", what:"시상", sub:"서울특별시장표창 30명 · 새내기사회복지사상 10명 · 우수회원상 9명 · 감사패 1명 · 복지의원상 2명 · 아름다운사회복지사상 1명(수상 기념 영상 상영)",
+  g:[{g:"사진", r:[["김진래","시상 촬영(상장 전달 장면, 무대 위)"],["김영민, 김태웅","수상 순간·시상자 컷, 부문별 수상자 단체컷, 수상 기념 영상"]]},
+   
+   {g:"시상", r:[["양종철","시상 총괄, 시상 순서별 상패 준비"],["정지연","시상 보조: 시상 순서별 상장, 패 전달"],["김도현","수상자 정렬(무대 위, 무대 옆), 수상자 에스코트, 다음 수상자 안내"],["채유리","아름다운사회복지사상 시상자 에스코트"]]},
+   {g:"수상자·수령증·단상", r:[["정소희","경품·상금 수령증 준비"],["이해창","경품·상금 수령증 준비"]]},
+   {g:"무대·영상", r:[["이재중","1부 영상·음향 송출(수상 기념 영상 포함)"],["최봄","1부 영상·음향 송출, PPT 넘기기"]]},
+   {g:"총괄", r:[["고석우","행사장 진행 담당(총괄)"]]},
+   {g:"외부·위원회", r:[["이성종","영상 촬영"],["윤남","1부 수어통역"],["김진범, 김일영","시상 지원"]]}
+  ]},
+ {t:"17:55~18:00", n:"5분", what:"기념촬영 및 폐회", sub:"내빈 및 참석자 기념촬영, 사회자 폐회 선언",
+  g:[{g:"사진", r:[["김현준","내빈·참석자 기념 단체사진(행사장 중앙)"]]},
+   
+   {g:"외부", r:[["김아래미 교수","폐회 선언(사회)"],["윤남","1부 수어통역"]]},
+   {g:"총괄", r:[["고석우","행사장 진행 담당(총괄)"]]}
+  ]},
  {part:"2부 화합과 교류"},
- {t:"18:00~18:10", n:"10분", what:"2부 개회, 이벤트 안내", sub:"오프닝 영상 후 사회자 소개 · 사회 하백선 위원", who:"이재중, 최봄"},
- {t:"18:10~", n:"", what:"만찬(뷔페)", who:"전 직원"},
- {t:"18:30~19:30", n:"60분", what:"회원이벤트", sub:"공감 어워즈 · 후원사 이름 상 추첨(한림상·세란상·베스트상·선진엔투어상) · 후원기관 소개. 당첨자가 자리에서 손을 들면 직원이 경품 전달", who:"고석우, 최봄, 수령증(이해창·정소희), 경품 전달조"},
- {t:"19:30~20:00", n:"30분", what:"내빈 배웅 및 인사", sub:"내빈별 인사 사진 촬영", who:"이지선, 정승아, 이진선"},
- {t:"20:00~", n:"", what:"행사장 정리", who:"전 직원"}
+ {t:"18:00~18:10", n:"10분", what:"2부 개회, 이벤트 안내", sub:"짧은 오프닝 영상 후 사회자 소개, 2부 이벤트 안내",
+  g:[{g:"사진", r:[["김영민, 김태웅","사회자, 객석 반응 촬영"]]},
+   
+   {g:"외부", r:[["하백선 위원","2부 사회"]]},
+   {g:"무대·영상", r:[["이재중","2부 영상·음향 송출(최봄과 공동)"],["최봄","2부 영상·음향 송출(이재중과 공동), 2부 PPT 넘기기"]]},
+   {g:"총괄", r:[["고석우","행사장 진행 담당(총괄)"]]}
+  ]},
+ {t:"18:10~", n:"", what:"만찬(뷔페)", note:"계획서에 이 시간대의 직원별 담당이 적혀 있지 않습니다.",
+  g:[{g:"사진", r:[["김영민, 김태웅","테이블별 친교 장면, 내빈 테이블 촬영"]]}]},
+ {t:"18:30~19:30", n:"60분", what:"회원이벤트", sub:"공감 어워즈(사전 설문·신청곡 사연 소개) · 후원사 이름 상 추첨(한림상·세란상·베스트상·선진엔투어상) · 후원기관 소개 및 감사 인사",
+  g:[{g:"사진", r:[["김영민, 김태웅","당첨자 선물 전달 장면, 후원기관 소개 촬영"]]},
+   
+   {g:"외부", r:[["하백선 위원","사연 소개(사회)"],["이성종","영상 촬영"]]},
+   {g:"총괄", r:[["고석우","행사장 진행 담당(총괄)"]]},
+   {g:"무대·영상", r:[["이재중","2부 영상·음향 송출(최봄과 공동)"],["최봄","2부 영상·음향 송출(이재중과 공동), 2부 PPT 넘기기"],["손채은","접수대 경품 지급, 후원품 지급"]]},
+   {g:"수령증·시상", r:[["정소희","추첨 이벤트 당첨자 수령증 확인"],["이해창","당첨자 수령증 확인, 경품 전달"],["정지연","무대 경품 관리, 이벤트 당첨자 확인"],["채유리","이벤트 당첨자 확인"],["김도현","후원품 지급"]]},
+   {g:"접수", r:[["이정하","경품 확인 및 수령증 안내"]]},
+   {g:"내빈·의전", r:[["이지선","내빈 응대 및 관리"],["정승아","내빈 응대 및 관리"],["이진선","내빈 응대 및 관리(처장님 옆 위치)"],["양종철","내빈 응대 및 관리"]]}
+  ],
+  un:["경품 추첨 도구 운영(발표 화면 송출)"]},
+ {t:"19:30~20:00", n:"30분", what:"내빈 배웅 및 인사", sub:"내빈별 인사 사진 촬영(내빈 전담 촬영자)",
+  g:[
+   {g:"내빈·의전", r:[["이지선","내빈 응대 및 관리"],["정승아","내빈 응대 및 관리"],["이진선","내빈 응대 및 관리"],["양종철","내빈 응대 및 관리"]]}
+  ],
+  un:["내빈별 인사 사진 전담 촬영자(사전 회의에서 확정)"]},
+ {t:"20:00~", n:"", what:"행사장 정리",
+  g:[{g:"전 직원", r:[["전 직원","행사장 정리"]]}]}
+];
+
+/* 필요 물품: g=영역, n=품목, q=수량·규격(계획서 기재분), who=준비 담당(계획서 기재분, 없으면 빈 값), when=사용 시점, s: ""=계획서 / "check"=계획서 내부 불일치 확인 / "idea"=계획서에 없는 제안 */
+var ITEMS = [
+ {g:"접수·체크인", n:"행사 운영 시스템(접수·배치 화면)", q:"접수대 노트북에서 이름·기관명으로 검색해 체크인하고, 기관 단위는 여러 명을 선택", u:"https://control-rho-henna.vercel.app/", who:"고석우(신청·접수 시스템 운영)", when:"16:00~16:50 접수"},
+ {g:"접수·체크인", n:"노트북", q:"접수 담당 5명이 각자 지참, 행사 운영 시스템 접수 화면을 열어 사용", who:"이정하, 나한송, 견효진, 신단비, 최지혜", when:"13:30 세팅부터 16:50 접수 종료까지"},
+ {g:"접수·체크인", n:"명찰", q:"목표 인원 600명 기준", who:"", when:"16:00~16:50 접수 시 배부"},
+ {g:"접수·체크인", n:"접수명부", q:"", who:"", when:"16:00~16:50 접수"},
+ {g:"접수·체크인", n:"좌석배치표, 좌석안내표", q:"좌석안내표는 접수 시 참가자에게 배부", who:"", when:"16:00~16:50 접수"},
+ {g:"접수·체크인", n:"안내지", q:"", who:"", when:"참가자 안내", d:true},
+ {g:"접수·체크인", n:"내빈 방명록", q:"문구: 서울사회복지사 응원메시지", who:"", when:"16:50 서울시 대표 내빈 도착 시"},
+
+ {g:"시상", n:"서울특별시장표창", q:"30명", who:"", when:"12. 2.(수) 수령 → 17:30 시상"},
+ {g:"시상", n:"수상자 상패·상장", q:"새내기사회복지사상 10, 우수회원상 9, 감사패 1, 복지의원상 2, 아름다운사회복지사상 1", who:"", when:"17:30 시상"},
+ {g:"시상", n:"수상자 꽃다발", q:"상패와 함께 구매", who:"", when:"17:30 시상"},
+ {g:"시상", n:"시상대", q:"시상대 및 무대 세팅", who:"양종철, 정소희, 정지연", when:"13:30 세팅"},
+
+ {g:"진행 자료", n:"사회자 카드(1·2부)", q:"", who:"고석우", when:"17:00 개회 · 18:00 2부 개회"},
+ {g:"진행 자료", n:"사회자 대본", q:"", who:"", when:"1·2부 진행"},
+ {g:"진행 자료", n:"회장님 인사말", q:"", who:"고석우", when:"17:05 인사말"},
+ {g:"진행 자료", n:"메인 화면 PPT", q:"빔프로젝터 송출, 4:3 비율", who:"고석우", when:"행사 내내"},
+ {g:"진행 자료", n:"수상자 PPT", q:"프로필 촬영 후 제작, 이름 글자 크게", who:"", when:"17:30 시상"},
+
+ {g:"영상·음향", n:"빔프로젝터·스크린 송출(중계) 장비", q:"무대는 LED가 아닌 빔프로젝터 송출, 기둥 뒤 좌석은 스크린 송출로 보완", who:"이재중, 최봄 점검 · 영상 송출 이성종 대표", when:"13:30 점검"},
+ {g:"영상·음향", n:"마이크", q:"4대(장소 대관 서비스에 포함)", who:"", when:"행사 내내"},
+ {g:"영상·음향", n:"사회자용 조명", q:"1부 김아래미 교수, 2부 하백선 위원 사회 진행용", who:"", when:"17:00 1부 · 18:00 2부"},
+ {g:"영상·음향", n:"클랑클랑 합창단 MR 음원", q:"오프닝 곡", who:"", when:"15:30 리허설 · 16:50 공연"},
+ {g:"영상·음향", n:"영상 파일", q:"1부 사업 영상, 1부 경품 영상, 아름다운사회복지사상 수상 기념 영상(2분 20초, 제작 완료), 2부 오프닝 영상, 경품 영상", who:"", when:"16:45 · 17:00 · 17:30 · 18:00 · 18:30"},
+
+ {g:"현수막·장식", n:"메인 현수막", q:"가로 8m × 세로 4.5m, 시안 1", who:"외부 제작 · 수정 시안 이재중 · 설치 이해창", when:"13:30 세팅"},
+ {g:"현수막·장식", n:"배너, 폼보드", q:"", who:"외부 제작", when:"13:30 세팅"},
+ {g:"현수막·장식", n:"현수막 고정 도구", q:"모래주머니, 하단 물병, 자국 없는 실리콘 테이프(현장 답사 때 최종 결정)", who:"", when:"13:30 현수막 거치"},
+ {g:"현수막·장식", n:"포토존", q:"업체 계약 및 설치 요청", who:"손채은 세팅", when:"13:30 세팅"},
+ {g:"현수막·장식", n:"미러리스 카메라(포토존용)", q:"1대", who:"손채은 포토존 세팅·촬영", when:"13:30 포토존 세팅"},
+ {g:"현수막·장식", n:"카메라 삼각대(포토존용)", q:"1대", who:"손채은 포토존 세팅·촬영", when:"13:30 포토존 세팅"},
+ {g:"현수막·장식", n:"노트북(포토존용)", q:"1대 · 접수대 노트북 5대와 별도", who:"", when:"13:30 포토존 세팅"},
+ {g:"현수막·장식", n:"드레스코드 포인트 아이템(내빈용)", q:"물품구입비 70만원에 문구류 포함", who:"최봄, 이정하 조사", when:"내빈 입장 전"},
+
+ {g:"경품·후원품", n:"경품 추첨 도구", q:"2부 경품 추첨 진행에 사용. 본행사 전 연습 모드로 확인하고 발표 화면을 송출. 기본 범위는 테이블 1~60번·자리 1~10번", u:"https://sasw-awards-2026.sasw-4929.chatgpt.site/", who:"", when:"18:30 회원이벤트"},
+ {g:"경품·후원품", n:"종합건강검진권", q:"한림대 강남성심병원 3매(남 60만원권·여 65만원권), 세란병원 2매(30만원권)", who:"", when:"18:30 후원사 이름 상 추첨"},
+ {g:"경품·후원품", n:"스타벅스 5만원권", q:"4매(서울베스트의료의원)", who:"", when:"18:30 후원사 이름 상 추첨"},
+ {g:"경품·후원품", n:"선진엔투어 후원금", q:"50만원 → 상품으로 구성", who:"", when:"18:30 후원사 이름 상 추첨"},
+ {g:"경품·후원품", n:"도곡 스파 할인권", q:"30매(파라다이스복지재단)", who:"", when:"2부 중간 규모 경품"},
+ {g:"경품·후원품", n:"아이패드 에어 M4", q:"1대(청밀)", who:"", when:"2부 추첨"},
+ {g:"경품·후원품", n:"도서", q:"약 2,000권(전체 경품 1,200권), 12. 2.(수) 입고", who:"고석우(인수증)", when:"2부 · 테이블 비치 여부 결정"},
+ {g:"경품·후원품", n:"도서 경품 패키지", q:"3~5개 구성, 12. 3.(목) 포장", who:"고석우 구성 · 전 직원 포장", when:"2부 경품"},
+ {g:"경품·후원품", n:"경품·상금 수령증", q:"", who:"이해창, 정소희", when:"17:30 · 18:30"},
+
+
+ {g:"기타", n:"간식", q:"수량 미기재", who:"채유리, 손채은 전달", when:"13:30 세팅"},
+ {g:"기타", n:"식사·음료", q:"뷔페 600명(보증 550명), 음료 디스펜서는 장소 대관 서비스에 포함", who:"장소(당산 그랜드컨벤션센터)", when:"18:10 만찬"},
+
+ {g:"제안(계획서에 없음)", s:"idea", n:"멀티탭·연장선", q:"접수대 노트북 5대와 포토존용 노트북 1대", who:"", when:"13:30 세팅"},
+ {g:"제안(계획서에 없음)", s:"idea", n:"접수 대비 비상 명단 출력본", q:"노트북·네트워크 장애 시 대비", who:"", when:"16:00 접수"},
+ {g:"제안(계획서에 없음)", s:"idea", n:"필기구·테이프·가위·네임펜", q:"현장 세팅과 좌석 안내용", who:"", when:"13:30 세팅"},
+ {g:"제안(계획서에 없음)", s:"idea", n:"도서 운반용 카트·박스", q:"약 2,000권 이동과 포장", who:"", when:"12. 3.(목) 포장, 12. 4.(금) 이동"}
 ];
 
 /* ---------- 도우미 ---------- */
@@ -362,7 +525,7 @@ function taskNode(tag, raw){
   if(needs) n.appendChild(el("span","check","확인 필요"));
   return n;
 }
-function listOf(items){ var ul=el("ul","tasks"); items.forEach(function(i){ ul.appendChild(taskNode("li", i)); }); return ul; }
+function listOf(items){ var ul=el("ul","tasks"); if(!items.length){ var li=el("li","none","별도 업무 없음"); li.style.listStyle="none"; li.style.marginLeft="-18px"; ul.appendChild(li); } items.forEach(function(i){ ul.appendChild(taskNode("li", i)); }); return ul; }
 function store(k,v){ try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k,v); }catch(e){ return null; } }
 function prepFor(name){ return PREP.filter(function(p){ return p.who.indexOf(name)>-1 || p.who.indexOf("전 직원")>-1; }); }
 
@@ -419,6 +582,15 @@ function drawMe(){
   blocks.appendChild(block("당일 준비","13:00~16:50",listOf(p.ready)));
   blocks.appendChild(block("1부 시상식","17:00~18:00",listOf(p.p1),"b2"));
   blocks.appendChild(block("2부 화합과 교류","18:00~20:00",listOf(p.p2),"b2"));
+  var mine = el("ul","tasks");
+  TIMELINE.forEach(function(x){
+    (x.g||[]).forEach(function(g){ g.r.forEach(function(row){
+      if(row[0]===p.name || row[0]==="전 직원"){
+        var li=el("li"); li.appendChild(el("span","when",x.t)); li.appendChild(document.createTextNode(x.what+" — "+row[1])); mine.appendChild(li);
+      }
+    }); });
+  });
+  blocks.appendChild(block("시간대별 내 일정","당일",mine));
   meBox.appendChild(blocks);
   meBox.appendChild(block("전 직원 공통","",listOf(COMMON)));
 }
@@ -434,7 +606,7 @@ function drawFilters(){
     box.appendChild(b);
   });
 }
-function cellList(items){ var td=el("td"); var ul=el("ul"); items.forEach(function(i){ ul.appendChild(taskNode("li",i)); }); td.appendChild(ul); return td; }
+function cellList(items){ var td=el("td"); if(!items.length){ td.appendChild(el("span","none","-")); return td; } var ul=el("ul"); items.forEach(function(i){ ul.appendChild(taskNode("li",i)); }); td.appendChild(ul); return td; }
 function drawTable(){
   var tb = document.getElementById("tbody"); tb.textContent="";
   PEOPLE.filter(function(p){ return teamFilter==="전체" || p.team===teamFilter; }).forEach(function(p){
@@ -464,7 +636,9 @@ function drawPrep(){
     var rows = el("div","rows");
     PREP.filter(function(p){ return p.d===d; }).forEach(function(p){
       var r = el("div","row");
-      r.appendChild(el("div","owner",p.who.join(", ")));
+      var ow = el("div","owner");
+      if(p.who.length) ow.textContent = p.who.join(", "); else ow.appendChild(el("span","check","담당 미지정"));
+      r.appendChild(ow);
       var b = el("div",null,p.t); if(p.check) b.appendChild(el("span","check","확인 필요"));
       if(p.done) b.appendChild(el("span","done","완료"));
       r.appendChild(b); rows.appendChild(r);
@@ -474,21 +648,142 @@ function drawPrep(){
 }
 
 /* ---------- 당일 시간표 ---------- */
+var PARTS = ["총괄","내빈·의전","시상","수상자·수령증·단상","무대·영상","접수","외부·내빈·위원회","담당 미지정"];
+var slotView = store("swnight-slotview")==="table" ? "table" : "card";
+var slotPart = "전체";
+var teamOf = {}; PEOPLE.forEach(function(p){ teamOf[p.name]=p.team; });
+function partOf(name){ return name==="전 직원" ? "전 직원" : (teamOf[name] || "외부·내빈·위원회"); }
+/* 한 시간대의 행을 파트별로 묶는다 */
+function slotParts(x){
+  var m = {};
+  (x.g||[]).forEach(function(g){ g.r.forEach(function(row){ var p=partOf(row[0]); (m[p]=m[p]||[]).push(row); }); });
+  if(x.un && x.un.length) m["담당 미지정"] = x.un.map(function(u){ return [null,u]; });
+  return m;
+}
+function drawSlotControls(){
+  var v=document.getElementById("slot-view"); v.textContent="";
+  [["card","카드형"],["table","표형"]].forEach(function(o){
+    var b=el("button","chip",o[1]); b.type="button"; b.setAttribute("aria-pressed",String(slotView===o[0]));
+    b.addEventListener("click", function(){ slotView=o[0]; store("swnight-slotview",slotView); drawSlotControls(); drawTimeline(); });
+    v.appendChild(b);
+  });
+  var pb=document.getElementById("slot-parts"); pb.textContent="";
+  ["전체"].concat(PARTS).forEach(function(t){
+    var b=el("button","chip",t); b.type="button"; b.setAttribute("aria-pressed",String(slotPart===t));
+    b.addEventListener("click", function(){ slotPart=t; drawSlotControls(); drawTimeline(); });
+    pb.appendChild(b);
+  });
+}
+function lineNode(row){
+  var li=el("li");
+  if(row[0]===null){ li.appendChild(el("span","check","담당 미지정")); li.appendChild(document.createTextNode(" "+row[1])); }
+  else { li.appendChild(el("b",null,row[0])); li.appendChild(document.createTextNode("  "+row[1])); }
+  return li;
+}
 function drawTimeline(){
-  var box = document.getElementById("timeline");
+  var box = document.getElementById("timeline"); box.textContent="";
+  var cols = slotPart==="전체" ? PARTS : [slotPart];
+  if(slotView==="table"){
+    var wrap=el("div","tablebox"); var t=el("table","slottable"+(cols.length===1?" single":""));
+    var thead=el("thead"), hr=el("tr");
+    hr.appendChild(el("th","sticky","시간 · 일정"));
+    cols.forEach(function(c){ hr.appendChild(el("th",null,c)); });
+    thead.appendChild(hr); t.appendChild(thead);
+    var tb=el("tbody"); var pending=null;
+    TIMELINE.forEach(function(x){
+      if(x.part){ pending=x.part; return; }
+      var m=slotParts(x);
+      if(slotPart!=="전체" && !m[slotPart]) return;
+      if(pending){ var pr=el("tr","partrow"); var ptd=el("td",null,pending); ptd.colSpan=cols.length+1; pr.appendChild(ptd); tb.appendChild(pr); pending=null; }
+      var tr=el("tr");
+      var first=el("td","sticky"); first.appendChild(el("div","t",x.t)); first.appendChild(el("div","w",x.what)); if(x.n) first.appendChild(el("div","sub",x.n));
+      tr.appendChild(first);
+      if(m["전 직원"] && slotPart==="전체"){
+        var all=el("td",null,"전 직원 — "+m["전 직원"][0][1]); all.colSpan=cols.length; tr.appendChild(all);
+      } else if(!Object.keys(m).length){
+        var nt=el("td","none",x.note||"-"); nt.colSpan=cols.length; tr.appendChild(nt);
+      } else {
+        cols.forEach(function(c){
+          var td=el("td"); var rows=m[c];
+          if(m["전 직원"] && slotPart!=="전체" && !rows){ rows=null; }
+          if(rows){ var ul=el("ul","lines"); rows.forEach(function(r){ ul.appendChild(lineNode(r)); }); td.appendChild(ul); }
+          else td.appendChild(el("span","none","-"));
+          tr.appendChild(td);
+        });
+      }
+      tb.appendChild(tr);
+    });
+    t.appendChild(tb); wrap.appendChild(t); box.appendChild(wrap);
+    box.appendChild(el("p","hint","표가 화면보다 넓으면 좌우로 밀어서 봅니다. 맨 왼쪽 시간 열은 고정됩니다."));
+    return;
+  }
+  var rows = el("div","rows"); box.appendChild(rows); var pendingC=null;
   TIMELINE.forEach(function(x){
-    if(x.part){ box.appendChild(el("div","part",x.part)); return; }
+    if(x.part){ pendingC=x.part; return; }
+    var m=slotParts(x);
+    if(slotPart!=="전체" && !m[slotPart] && !m["전 직원"]) return;
+    if(pendingC){ rows.appendChild(el("div","part",pendingC)); pendingC=null; }
     var r = el("div","row");
     var t = el("div","t",x.t); if(x.n) t.appendChild(el("small",null,x.n));
     var b = el("div"); b.appendChild(el("div","owner",x.what));
     if(x.sub) b.appendChild(el("div","sub",x.sub));
-    b.appendChild(el("div","sub","담당: "+x.who));
-    r.appendChild(t); r.appendChild(b); box.appendChild(r);
+    PARTS.concat(["전 직원"]).forEach(function(c){
+      if(!m[c]) return;
+      if(slotPart!=="전체" && c!==slotPart && c!=="전 직원") return;
+      var gd = el("div","grp"); gd.appendChild(el("div","grp-name",c));
+      var ul = el("ul","lines"); m[c].forEach(function(row){ ul.appendChild(lineNode(row)); });
+      gd.appendChild(ul); b.appendChild(gd);
+    });
+    if(x.note && !Object.keys(m).length) b.appendChild(el("div","slotnote",x.note));
+    r.appendChild(t); r.appendChild(b); rows.appendChild(r);
   });
 }
 
+/* ---------- 필요 물품 ---------- */
+var doneItems = {};
+try{ doneItems = JSON.parse(store("swnight-items")||"{}") || {}; }catch(e){ doneItems = {}; }
+function itemKey(i){ return i.g+"|"+i.n; }
+function drawItems(){
+  var box = document.getElementById("items"); box.textContent="";
+  var order=[], byG={};
+  ITEMS.forEach(function(i){ if(!byG[i.g]){ byG[i.g]=[]; order.push(i.g); } byG[i.g].push(i); });
+  var total=0, done=0;
+  order.forEach(function(g){
+    var list=byG[g]; var cls="igroup"+(list[0].s==="check"?" warn":"");
+    var sec=el("div",cls);
+    var isPlan = list[0].s==="" || list[0].s===undefined;
+    var head=el("div","ihead"); head.appendChild(el("h3",null,g));
+    var cnt=el("span",null,""); head.appendChild(cnt); sec.appendChild(head);
+    var gd=0;
+    list.forEach(function(i){
+      var k=itemKey(i); var on=!!doneItems[k]; if(on) gd++;
+      if(isPlan){ total++; if(on) done++; }
+      var row=el("div","item"+(on?" on":""));
+      var id="it-"+ITEMS.indexOf(i);
+      var cb=el("input"); cb.type="checkbox"; cb.id=id; cb.checked=on;
+      cb.addEventListener("change", function(){ if(cb.checked) doneItems[k]=1; else delete doneItems[k]; store("swnight-items", JSON.stringify(doneItems)); drawItems(); });
+      var lb=el("label",null,i.n); lb.setAttribute("for",id);
+      row.appendChild(cb); row.appendChild(lb);
+      var meta=[]; if(i.q) meta.push(i.q);
+      var m=el("div","meta",meta.join(" · "));
+      if(i.u){ var al=el("a",null,"열기"); al.href=i.u; al.target="_blank"; al.rel="noopener"; m.appendChild(document.createTextNode(" ")); m.appendChild(al); }
+      var line2=[]; if(i.when) line2.push("사용: "+i.when);
+      if(i.who){ line2.push("담당: "+i.who); }
+      if(meta.length) row.appendChild(m);
+      var m2=el("div","meta",line2.join(" · "));
+      if(i.d){ m2.appendChild(document.createTextNode(line2.length?" · ":"")); m2.appendChild(el("span","done","출력 완료")); }
+      else if(!i.who && isPlan){ m2.appendChild(document.createTextNode(line2.length?" · ":"")); m2.appendChild(el("span","check","담당 미지정")); }
+      if(line2.length || i.d || (!i.who && isPlan)) row.appendChild(m2);
+      sec.appendChild(row);
+    });
+    cnt.textContent = isPlan ? (gd+"/"+list.length) : list.length+"건";
+    box.appendChild(sec);
+  });
+  document.getElementById("items-sum").textContent = "필요 물품 "+total+"개 중 "+done+"개 준비 완료(제안 항목 제외)";
+}
+
 /* ---------- 탭(주소의 #이름으로 이동) ---------- */
-var VIEWS = ["my","all","prep","timeline"];
+var VIEWS = ["my","all","prep","timeline","items"];
 function show(v){
   if(VIEWS.indexOf(v)<0) v="my";
   VIEWS.forEach(function(n){
@@ -501,7 +796,7 @@ document.querySelectorAll(".tab").forEach(function(b){
 });
 window.addEventListener("hashchange", function(){ show(location.hash.replace("#","")); });
 
-drawChips(); drawMe(); drawFilters(); drawTable(); drawExternal(); drawPrep(); drawTimeline();
+drawChips(); drawMe(); drawFilters(); drawTable(); drawExternal(); drawPrep(); drawSlotControls(); drawTimeline(); drawItems();
 show(location.hash.replace("#",""));
 </script>
 </body>
