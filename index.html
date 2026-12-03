@@ -153,6 +153,37 @@ table.slottable.single{width:100%}
 .item input{width:20px;height:20px;margin:3px 0 0;accent-color:var(--green)}
 .item label{font-weight:600;cursor:pointer}
 .item.on label{text-decoration:line-through;color:var(--muted)}
+.printbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 4px;padding:10px 12px;border:1px solid var(--line);border-radius:10px}
+.printbar label{font-weight:700}
+.printbar select{font-size:16px;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);max-width:100%}
+#printout{display:none}
+@page{size:A4 portrait;margin:11mm 10mm}
+@media print{
+  body.printing>*:not(#printout){display:none!important}
+  body.printing{background:#fff!important;color:#000!important;max-width:none!important;width:auto!important;margin:0!important;padding:0!important;display:block!important}
+  body.printing #printout{width:100%}
+  body.printing #printout{display:block;font:9pt/1.4 "IBM Plex Sans KR","Malgun Gothic",sans-serif;color:#000}
+  .pp{break-after:page}.pp:last-child{break-after:auto}
+  .pp h1{font-size:14pt;margin:0 0 2mm}
+  .pp .pinfo{font-size:8.5pt;margin:0 0 3mm;color:#333}
+  .pp table{width:100%;border-collapse:collapse;table-layout:fixed}
+  .pp th,.pp td{border:0.6pt solid #888;padding:1.4mm 1.8mm;vertical-align:top;text-align:left}
+  .pp th{background:#e8efe9;font-size:8.5pt}
+  .pp tr{break-inside:avoid}
+  .pp thead{display:table-header-group}
+  .pp .ptime{width:17mm;font-weight:700}
+  .pp td.ptime small{font-weight:400}
+  .pp .pwhat{width:44mm}
+  .pp.all ul{columns:2;column-gap:5mm}
+  .pp.all li{break-inside:avoid}
+  .pp .pwhat small{display:block;color:#444;font-size:7.5pt;margin-top:0.6mm}
+  .pp .ppart{background:#f2f2f2;font-weight:700}
+  .pp .pg{font-weight:700;color:#0d5a40;margin-top:0.8mm}
+  .pp .pg:first-child{margin-top:0}
+  .pp ul{margin:0;padding-left:4mm}
+  .pp .pfoot{margin-top:3mm;font-size:8pt}
+  .pp .un{color:#a05a00}
+}
 .addbox{margin-top:10px;border-top:1px solid var(--line);padding-top:10px}
 .addbox summary{cursor:pointer;font-weight:700;color:var(--green);min-height:32px}
 #addform{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:10px}
@@ -233,7 +264,13 @@ footer{color:var(--muted);font-size:.85rem;display:flex;flex-direction:column;ga
   <section class="view" id="view-timeline" aria-labelledby="tab-timeline">
     <div class="panel">
       <h2>12. 4.(금) 시간대별 업무 분장</h2>
-      <p class="hint">사업계획서에 적힌 담당과 업무만 시간대에 맞춰 나눴습니다. 계획서에 담당이 없는 업무는 '담당 미지정'으로 표시합니다.</p>
+      <p class="hint">사업계획서와 12. 3. 확정 내용을 시간대에 맞춰 나눴습니다. 담당이 정해지지 않은 업무는 '담당 미지정'으로 표시합니다.</p>
+      <div class="printbar">
+        <label for="pr-sel">A4 출력</label>
+        <select id="pr-sel"></select>
+        <button type="button" class="btn" id="pr-btn">출력</button>
+        <span class="hint" id="pr-msg"></span>
+      </div>
       <div class="filters" id="slot-view" role="group" aria-label="보기 방식"></div>
       <div class="filters" id="slot-parts" role="group" aria-label="파트 선택"></div>
       <div id="timeline"></div>
@@ -872,6 +909,65 @@ document.getElementById("addform").addEventListener("submit", function(e){
   if(!SHEET_API) msg.textContent="추가했습니다.";
 });
 if(SHEET_API){ pullItems(); setInterval(pullItems, 20000); }
+
+/* ---------- A4 출력 ---------- */
+function esc(t){ return String(t==null?"":t).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+function namesIn(r){ return String(r).split(/\s*[,·]\s*/); }
+var PR_HEAD = '<div class="pinfo">2026. 12. 4.(금) 17:00~20:00 · 당산 그랜드컨벤션센터 2층 · 직원 13:00 도착 · 드레스코드 Green &amp; Blue</div>';
+function drawPrintSel(){
+  var sel=document.getElementById("pr-sel"), cur=sel.value; sel.textContent="";
+  function add(v,t,parent){ var o=el("option",null,t); o.value=v; (parent||sel).appendChild(o); }
+  add("all","전체 시간표");
+  add("people","전 직원 개인별 모음(1인 1쪽)");
+  var g1=document.createElement("optgroup"); g1.label="파트별"; PARTS.forEach(function(pn){ add("part:"+pn,pn,g1); }); sel.appendChild(g1);
+  var g2=document.createElement("optgroup"); g2.label="개인별"; PEOPLE.forEach(function(pp){ add("person:"+pp.name,pp.name+" ("+pp.team+")",g2); }); sel.appendChild(g2);
+  sel.value = cur || (selected ? "person:"+selected : "all");
+}
+function whatCell(x){ return '<td class="pwhat"><b>'+esc(x.what)+'</b>'+(x.sub?'<small>'+esc(x.sub)+'</small>':'')+'</td>'; }
+function timeCell(x){ return '<td class="ptime">'+esc(x.t).replace('~','~<br>')+(x.n?'<br><small>'+esc(x.n)+'</small>':'')+'</td>'; }
+function printSlots(onlyPart){
+  var h='<table><thead><tr><th class="ptime">시간</th><th class="pwhat">일정</th><th>담당 및 업무</th></tr></thead><tbody>', pend=null;
+  TIMELINE.forEach(function(x){
+    if(x.part){ pend=x.part; return; }
+    var m=slotParts(x), parts=(onlyPart?[onlyPart]:PARTS.concat(["전 직원"])).filter(function(pn){ return m[pn]; });
+    if(onlyPart && !parts.length) return;
+    if(pend){ h+='<tr><td colspan="3" class="ppart">'+esc(pend)+'</td></tr>'; pend=null; }
+    var body = parts.map(function(pn){
+      return (onlyPart?'':'<div class="pg">'+esc(pn)+'</div>')+'<ul>'+m[pn].map(function(r){
+        return r[0]===null ? '<li class="un">담당 미지정 · '+esc(r[1])+'</li>' : '<li><b>'+esc(r[0])+'</b> '+esc(r[1])+'</li>';
+      }).join('')+'</ul>';
+    }).join('') || (x.note?esc(x.note):'');
+    h+='<tr>'+timeCell(x)+whatCell(x)+'<td>'+body+'</td></tr>';
+  });
+  return h+'</tbody></table>';
+}
+function printPerson(pp){
+  var h='<table><thead><tr><th class="ptime">시간</th><th class="pwhat">일정</th><th>내 업무</th></tr></thead><tbody>', n=0;
+  TIMELINE.forEach(function(x){
+    if(x.part) return;
+    var mine=[]; (x.g||[]).forEach(function(g){ g.r.forEach(function(r){
+      if(r[0]==="전 직원" || namesIn(r[0]).indexOf(pp.name)>-1) mine.push(r[0]===pp.name ? r[1] : r[1]+(r[0]==="전 직원"?" (전 직원)":" ("+r[0]+" 공동)"));
+    }); });
+    if(!mine.length) return; n++;
+    h+='<tr>'+timeCell(x)+whatCell(x)+'<td><ul>'+mine.map(function(t){ return '<li>'+esc(t)+'</li>'; }).join('')+'</ul></td></tr>';
+  });
+  h+='</tbody></table>';
+  var foot='<div class="pfoot"><b>당일 준비</b> '+esc(pp.ready.join(", "))+'<br><b>공통</b> '+esc(COMMON.join(" · "))+'</div>';
+  return '<section class="pp"><h1>'+esc(pp.name)+' '+esc(pp.title||"사회복지사")+' · 12. 4. 업무표</h1>'+PR_HEAD+
+    '<div class="pinfo">'+esc(pp.team)+' · '+esc(pp.role)+'</div>'+(n?h:'<p>시간대별 업무가 없습니다.</p>')+foot+'</section>';
+}
+document.getElementById("pr-btn").addEventListener("click", function(){
+  var v=document.getElementById("pr-sel").value, msg=document.getElementById("pr-msg"), out=document.getElementById("printout"), html="";
+  if(v==="all") html='<section class="pp all"><h1>2026 서울사회복지사의 밤 · 시간대별 업무 분장</h1>'+PR_HEAD+printSlots(null)+'</section>';
+  else if(v==="people") html=PEOPLE.map(printPerson).join('');
+  else if(v.indexOf("part:")===0){ var pn=v.slice(5); html='<section class="pp"><h1>시간대별 업무 분장 · '+esc(pn)+'</h1>'+PR_HEAD+printSlots(pn)+'</section>'; }
+  else { var nm=v.slice(7); html=printPerson(PEOPLE.filter(function(pp){ return pp.name===nm; })[0]); }
+  out.innerHTML=html; document.body.classList.add("printing");
+  var framed=false; try{ framed = window.self!==window.top; }catch(e){ framed=true; }
+  try{ window.print(); msg.textContent = framed ? "인쇄 창이 열리지 않으면 nightstaff.vercel.app에서 출력해 주세요." : ""; }
+  catch(e){ msg.textContent="이 화면에서는 인쇄가 막혀 있습니다. nightstaff.vercel.app에서 출력해 주세요."; }
+});
+window.addEventListener("afterprint", function(){ document.body.classList.remove("printing"); });
 function itemKey(i){ return i.g+"|"+i.n; }
 function drawItems(){
   var box = document.getElementById("items"); box.textContent="";
@@ -931,8 +1027,9 @@ document.querySelectorAll(".tab").forEach(function(b){
 });
 window.addEventListener("hashchange", function(){ show(location.hash.replace("#","")); });
 
-drawChips(); drawMe(); drawFilters(); drawTable(); drawExternal(); drawPrep(); drawSlotControls(); drawTimeline(); drawItems();
+drawChips(); drawMe(); drawFilters(); drawTable(); drawExternal(); drawPrep(); drawPrintSel(); drawSlotControls(); drawTimeline(); drawItems();
 show(location.hash.replace("#",""));
 </script>
+<div id="printout"></div>
 </body>
 </html>
