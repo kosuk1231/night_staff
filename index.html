@@ -153,6 +153,15 @@ table.slottable.single{width:100%}
 .item input{width:20px;height:20px;margin:3px 0 0;accent-color:var(--green)}
 .item label{font-weight:600;cursor:pointer}
 .item.on label{text-decoration:line-through;color:var(--muted)}
+.addbox{margin-top:10px;border-top:1px solid var(--line);padding-top:10px}
+.addbox summary{cursor:pointer;font-weight:700;color:var(--green);min-height:32px}
+#addform{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:10px}
+#addform label{display:flex;flex-direction:column;gap:4px;font-size:.85rem;color:var(--muted)}
+#addform input,#addform select{font-size:16px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);min-height:44px}
+.addact{display:flex;align-items:center;gap:10px;grid-column:1/-1}
+.btn{min-height:44px;padding:0 18px;border:0;border-radius:999px;background:var(--green);color:#fff;font-weight:700;cursor:pointer}
+.xbtn{border:1px solid var(--line);background:none;border-radius:6px;padding:2px 8px;font-size:.78rem;cursor:pointer;color:var(--muted);margin-left:6px}
+.xbtn.sure{border-color:var(--warn);color:var(--warn)}
 .item .meta{grid-column:2;color:var(--muted);font-size:.88rem;overflow-wrap:anywhere}
 footer{color:var(--muted);font-size:.85rem;display:flex;flex-direction:column;gap:2px}
 </style>
@@ -236,7 +245,18 @@ footer{color:var(--muted);font-size:.85rem;display:flex;flex-direction:column;ga
     <div class="panel">
       <h2>필요 물품</h2>
       <p class="hint" id="items-sum"></p>
-      <p class="hint">체크 표시는 이 기기의 브라우저에만 저장되고 다른 사람에게는 보이지 않습니다.</p>
+      <details class="addbox" id="addbox">
+        <summary>물품 추가</summary>
+        <form id="addform" novalidate>
+          <label>분류<select id="f-g"></select></label>
+          <label id="f-gnew-l" hidden>새 분류 이름<input id="f-gnew" maxlength="20"></label>
+          <label>품목 *<input id="f-n" maxlength="40" required></label>
+          <label>수량·비고<input id="f-q" maxlength="60" placeholder="예: 2개 · EM실천"></label>
+          <label>담당<input id="f-who" maxlength="40"></label>
+          <label>사용 시점<input id="f-when" maxlength="40" placeholder="예: 13:30 세팅"></label>
+          <div class="addact"><button type="submit" class="btn">추가</button><span class="hint" id="f-msg"></span></div>
+        </form>
+      </details>
     </div>
     <div id="items"></div>
   </section>
@@ -787,13 +807,14 @@ function drawTimeline(){
 /* ---------- 필요 물품 ---------- */
 /* 구글 스프레드시트 연동: 앱스스크립트 웹앱 주소(/exec)를 넣으면 전 직원이 같은 체크 상태를 봅니다. 비워 두면 이 기기에만 저장 */
 var SHEET_API = "https://script.google.com/macros/s/AKfycbzHRx7G4dJxE3NEtFKtZ0MH3Mwv-UaOj57DWbHS9DR9O6mpjfw1AAvZvqLIqO3r2-_oHg/exec";
-var doneItems = {}, syncMsg = "";
+var doneItems = {}, syncMsg = "", EXTRA = [];
+try{ EXTRA = JSON.parse(store("swnight-extra")||"[]") || []; }catch(e){ EXTRA = []; }
 try{ doneItems = JSON.parse(store("swnight-items")||"{}") || {}; }catch(e){ doneItems = {}; }
 function pullItems(){
   if(!SHEET_API) return;
   fetch(SHEET_API+"?t="+Date.now()).then(function(r){ return r.json(); }).then(function(d){
     if(!d || !d.ok) throw new Error("bad");
-    doneItems = d.items || {}; syncMsg = "시트와 동기화됨 "+new Date().toTimeString().slice(0,5); drawItems();
+    doneItems = d.items || {}; EXTRA = d.extra || []; syncMsg = "시트와 동기화됨 "+new Date().toTimeString().slice(0,5); drawItems();
   }).catch(function(){ syncMsg = "시트 연결 실패, 잠시 후 다시 시도"; drawItems(); });
 }
 function pushItem(i, on){
@@ -806,12 +827,57 @@ function pushItem(i, on){
     .then(function(r){ return r.json(); }).then(function(){ pullItems(); })
     .catch(function(){ syncMsg="저장 실패, 다시 체크해 주세요"; drawItems(); });
 }
+function allItems(){ return ITEMS.concat(EXTRA.map(function(x){ x.x=true; return x; })); }
+function postApi(body, done){
+  if(!SHEET_API){ store("swnight-extra", JSON.stringify(EXTRA)); drawItems(); if(done) done(true); return; }
+  syncMsg="저장 중…"; drawItems();
+  fetch(SHEET_API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(body)})
+    .then(function(r){ return r.json(); }).then(function(d){ if(done) done(d && d.ok, d); pullItems(); })
+    .catch(function(){ syncMsg="저장 실패, 다시 시도해 주세요"; drawItems(); if(done) done(false); });
+}
+function addItem(it){
+  var k=itemKey(it);
+  if(allItems().some(function(i){ return itemKey(i)===k; })){ return "같은 분류에 같은 이름의 물품이 이미 있습니다."; }
+  it.by = selected||"이름 미선택";
+  if(!SHEET_API) EXTRA.push(it);
+  postApi({action:"add", key:k, g:it.g, n:it.n, q:it.q, who:it.who, when:it.when, by:it.by}, function(ok,d){
+    document.getElementById("f-msg").textContent = ok ? "추가했습니다." : ((d&&d.error)||"추가하지 못했습니다.");
+  });
+  return "";
+}
+function removeItem(it){
+  var k=itemKey(it);
+  if(!SHEET_API) EXTRA = EXTRA.filter(function(x){ return itemKey(x)!==k; });
+  delete doneItems[k]; store("swnight-items", JSON.stringify(doneItems));
+  postApi({action:"remove", key:k});
+}
+function drawAddForm(){
+  var sel=document.getElementById("f-g"), cur=sel.value; sel.textContent="";
+  var gs=[]; allItems().forEach(function(i){ if(gs.indexOf(i.g)<0) gs.push(i.g); });
+  gs.concat(["+ 새 분류"]).forEach(function(g){ var o=el("option",null,g); o.value=g; sel.appendChild(o); });
+  if(cur && gs.concat(["+ 새 분류"]).indexOf(cur)>-1) sel.value=cur;
+  document.getElementById("f-gnew-l").hidden = sel.value!=="+ 새 분류";
+}
+document.getElementById("f-g").addEventListener("change", drawAddForm);
+document.getElementById("addform").addEventListener("submit", function(e){
+  e.preventDefault();
+  var g=document.getElementById("f-g").value; if(g==="+ 새 분류") g=document.getElementById("f-gnew").value.trim();
+  var n=document.getElementById("f-n").value.trim(), msg=document.getElementById("f-msg");
+  if(!g){ msg.textContent="새 분류 이름을 적어 주세요."; return; }
+  if(!n){ msg.textContent="품목을 적어 주세요."; return; }
+  if(g.indexOf("|")>-1||n.indexOf("|")>-1){ msg.textContent="| 기호는 쓸 수 없습니다."; return; }
+  var err=addItem({g:g,n:n,q:document.getElementById("f-q").value.trim(),who:document.getElementById("f-who").value.trim(),when:document.getElementById("f-when").value.trim()});
+  if(err){ msg.textContent=err; return; }
+  ["f-n","f-q","f-who","f-when","f-gnew"].forEach(function(id){ document.getElementById(id).value=""; });
+  if(!SHEET_API) msg.textContent="추가했습니다.";
+});
 if(SHEET_API){ pullItems(); setInterval(pullItems, 20000); }
 function itemKey(i){ return i.g+"|"+i.n; }
 function drawItems(){
   var box = document.getElementById("items"); box.textContent="";
   var order=[], byG={};
-  ITEMS.forEach(function(i){ if(!byG[i.g]){ byG[i.g]=[]; order.push(i.g); } byG[i.g].push(i); });
+  var ALL=allItems();
+  ALL.forEach(function(i){ if(!byG[i.g]){ byG[i.g]=[]; order.push(i.g); } byG[i.g].push(i); });
   var total=0, done=0;
   order.forEach(function(g){
     var list=byG[g]; var cls="igroup"+(list[0].s==="check"?" warn":"");
@@ -824,7 +890,7 @@ function drawItems(){
       var k=itemKey(i); var on=!!doneItems[k]; if(on) gd++;
       if(isPlan){ total++; if(on) done++; }
       var row=el("div","item"+(on?" on":""));
-      var id="it-"+ITEMS.indexOf(i);
+      var id="it-"+ALL.indexOf(i);
       var cb=el("input"); cb.type="checkbox"; cb.id=id; cb.checked=on;
       cb.addEventListener("change", function(){ pushItem(i, cb.checked); });
       var lb=el("label",null,i.n); lb.setAttribute("for",id);
@@ -834,17 +900,20 @@ function drawItems(){
       if(i.u){ var al=el("a",null,"열기"); al.href=i.u; al.target="_blank"; al.rel="noopener"; m.appendChild(document.createTextNode(" ")); m.appendChild(al); }
       var line2=[]; if(i.when) line2.push("사용: "+i.when);
       if(i.who){ line2.push("담당: "+i.who); }
+      if(i.x) line2.push("추가: "+(i.by||""));
       var dv=doneItems[k]; if(dv && typeof dv==="object" && dv.by) line2.push("체크: "+dv.by+(dv.at?" "+dv.at:""));
       if(meta.length) row.appendChild(m);
       var m2=el("div","meta",line2.join(" · "));
       if(i.d){ m2.appendChild(document.createTextNode(line2.length?" · ":"")); m2.appendChild(el("span","done","완료")); }
       else if(!i.who && isPlan){ m2.appendChild(document.createTextNode(line2.length?" · ":"")); m2.appendChild(el("span","check","담당 미지정")); }
-      if(line2.length || i.d || (!i.who && isPlan)) row.appendChild(m2);
+      if(i.x){ var xb=el("button","xbtn","삭제"); xb.type="button"; xb.addEventListener("click", function(){ if(xb.classList.contains("sure")) removeItem(i); else { xb.classList.add("sure"); xb.textContent="삭제 확인"; } }); m2.appendChild(xb); }
+      if(line2.length || i.d || i.x || (!i.who && isPlan)) row.appendChild(m2);
       sec.appendChild(row);
     });
     cnt.textContent = isPlan ? (gd+"/"+list.length) : list.length+"건";
     box.appendChild(sec);
   });
+  drawAddForm();
   document.getElementById("items-sum").textContent = "필요 물품 "+total+"개 중 "+done+"개 준비 완료"+(SHEET_API ? " · "+(syncMsg||"시트 불러오는 중…") : " · 이 기기에만 저장됨");
 }
 
